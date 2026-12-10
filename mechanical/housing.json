@@ -26,7 +26,7 @@
     "depth": "through", "verified": false
   },
   "variants": [
-    { "id": "dome", "configurator_module": "USB LEDs 16x +dome", "tile": { "w": 50, "h": 50 },
+    { "id": "dome", "configurator_module": "USB LEDs 16x +dome", "tile": { "w": 50, "h": 50 }, "dome_mount": "d44",
       "dome": "noknok Dome Mount 44 (3-lug bayonet, 30 deg twist; was a thread until 2026-10-04)",
       "clearance_top": 7.8,
       "note": "Board centred in a 50x50 tile. BAYONET since 2026-10-04 (the printed thread did not fit): the top cover has a bore with a 45 deg countersink, a collar with 3 inward lugs, and a 45 deg chamfered SEAT (inner dia 38.8) at the collar bottom that presses the board r 19-20 edge band onto the back posts. clearance_top 7.8 = seat depth 9.0 - 1.2 plate. Lid tube (bore dia 38, no LED shaded) ends 3.3 mm above the board; an optional thin white inner diffuser rests on the seat chamfer and is clamped by the lid. Geometry lives in the Ecosystem housing configurator (DOMES/BAYO)." }
