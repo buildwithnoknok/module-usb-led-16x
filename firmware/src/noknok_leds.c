@@ -1,5 +1,8 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) noknok
+ */
 /*
- * noknok LEDs 16x Module - Firmware v2.2.1 (USBD / FSDEV)
+ * noknok LEDs 16x Module - Firmware v2.3.0 (USBD / FSDEV)
  * MCU:   CH32V203G6U6 (rev 2.0 round board)
  * CLOCK: boots on HSI, manual switch to HSE(24MHz) x2 = 48 MHz (crystal-accurate).
  * USB:   USBD (FSDEV) controller via extralibs/usbd.c - the SAME controller the
@@ -144,12 +147,34 @@
  * reply is what tells the brain which driver to use. */
 #define MODULE_TYPE       0x06
 #define FW_VERSION_MAJOR  2
-#define FW_VERSION_MINOR  2
-#define FW_VERSION_PATCH  2
+#define FW_VERSION_MINOR  3
+#define FW_VERSION_PATCH  0
 #ifdef DIAG_PARSER   /* DEV-78 diagnostic build: same behaviour + parser counters (0x3E/0x3D). Never released. */
 #undef  FW_VERSION_PATCH
 #define FW_VERSION_PATCH  91
 #endif
+
+/* noknok app header + watchdog (DEV-102, ADR-017). Stage-1 2.1.0 reads this
+ * header at app base + 0x200 (app.ld places it) at every boot. Flag bit 0 =
+ * WATCHDOG-AWARE: stage-1 then arms the IWDG (~4 s) before the jump and counts
+ * the boot in the no-init cell 0x200027FC; this app kicks the IWDG every main
+ * loop pass and clears the cell after APP_HEALTHY_MS of normal running. Three
+ * watchdog resets without getting healthy -> the module waits in its bootloader
+ * (PID 0x4E42) and the brain reflashes it. On an older bootloader (no header
+ * check) the IWDG never starts: the kick and the cell write are harmless. */
+typedef struct { uint32_t magic, target, layout, version, flags; } app_hdr_t;
+__attribute__((section(".app_hdr"), used))
+const app_hdr_t app_hdr = {
+    0x31414B4Eu,                 /* "NKA1"                     */
+    0x33303256u,                 /* "V203"                     */
+    4u,                          /* flash layout 4             */
+    ((uint32_t)PROTOCOL_VERSION << 24) | ((uint32_t)FW_VERSION_MAJOR << 16) |
+    ((uint32_t)FW_VERSION_MINOR << 8)  |  (uint32_t)FW_VERSION_PATCH,
+    0x00000001u,                 /* flags: bit 0 watchdog-aware */
+};
+#define APP_ATTEMPT_CELL  (*(volatile uint32_t *)0x200027FCu)
+#define APP_HEALTHY_MS    5000u
+static inline void iwdg_kick(void) { IWDG->CTLR = 0xAAAA; }
 
 /* ============================================================
  * Unique USB serial number (built from chip UID at boot)
@@ -926,6 +951,11 @@ static void rx_poll(void) {
 static uint16_t gov_last;
 
 int main(void) {
+#ifdef TEST_HANG_AT_BOOT
+    /* BENCH TEST BUILD ONLY (DEV-102, never released): a flagged app that hangs
+     * before its first kick, so stage-1 must park it after three strikes. */
+    while (1) { }
+#endif
     pins_safe_init();         /* PA3 data low, LED rail off, status LED off - FIRST */
     clock_to_hse_48();        /* crystal-accurate 48 MHz first */
     build_serial();           /* fill iSerialNumber from chip UID before enumeration */
@@ -946,7 +976,14 @@ int main(void) {
     set_all_w(255,255,255,255); show();
 #endif
 
+    uint16_t boot_ms = now_ms();
+    uint8_t healthy = 0;
     while (1) {
+        iwdg_kick();          /* DEV-102: watchdog-aware app (header flag) */
+        if (!healthy && (uint16_t)(now_ms() - boot_ms) >= APP_HEALTHY_MS) {
+            APP_ATTEMPT_CELL = 0;   /* healthy: stage-1 stops counting this boot */
+            healthy = 1;
+        }
         rx_poll();            /* parse everything received over USB since last pass */
 
         uint16_t t = now_ms();

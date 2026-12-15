@@ -1,8 +1,8 @@
 {
   "module": "usb_leds_16x",
-  "version": "2.2.2",
+  "version": "2.3.0",
   "url": "https://raw.githubusercontent.com/buildwithnoknok/module-usb-led-16x/main/firmware/bin/noknok_leds.bin",
-  "size": 8488,
-  "crc32": "50912fed",
-  "released": "2026-11-19"
+  "size": 8840,
+  "crc32": "a563909a",
+  "released": "2026-12-15"
 }

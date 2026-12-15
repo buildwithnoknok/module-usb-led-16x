@@ -125,7 +125,14 @@ re-test.
 
 ## Firmware Change Record
 
-### v2.2.2 — glitch-free LED frames (current) — 2026-11-19 (DEV-78)
+### v2.3.0 — watchdog-aware (current) — 2026-12-15 (DEV-102, ADR-017)
+- App header at app base `+0x200` (`NKA1`, `V203`, layout 4, version, flags bit 0 = watchdog-aware), placed by `app.ld`.
+- The main loop kicks the IWDG every pass and marks the app healthy (clears `0x200027FC`) after 5 s.
+- With USB stage-1 2.1.0 a release that crashes or hangs early is booted three times, then the module waits in its
+  bootloader (PID `0x4E42`) and the brain reflashes it: no SWD needed. On older stage-1 versions nothing changes.
+- Bench: DEV-102 (rig3, PicoHub + Pico 2 W). Details: `module-USB-bootloader` README "Three strikes".
+
+### v2.2.2 — glitch-free LED frames — 2026-11-19 (DEV-78)
 - **Fix: random LED glitches when frames are re-sent quickly** (brightness fades, Smart Lamp
   Maxi "Sundown"): one LED briefly off-colour or the whole ring flashing. About 4–5 % of all
   re-sent frames arrived wrong. Cause: the DMA for a new frame was armed while the bit timer

@@ -5,12 +5,16 @@
  * bootloader), so 0xB0 ENTER_BOOTLOADER can pass the magic across a warm reset.
  * Flash is addressed via the 0x00000000 alias (as ch32fun does for V20x); the
  * bootloader programs this image to the real 0x08002000 and jumps to 0x00002000.
+ * Since DEV-102 (Dec 2026): FLASH ends at 0x7E00 (layout 4 has the stage-1 control
+ * block at 0x7E00), and a 20-byte app header sits at a FIXED app base + 0x200,
+ * just past the vector table (0xFC B): stage-1 2.1.0 reads it at every boot to
+ * decide whether to arm the watchdog (three strikes, ADR-017).
  */
 
 ENTRY( InterruptVector )
 MEMORY
 {
-  FLASH (rx) : ORIGIN = 0x00002000, LENGTH = 0x5F00    /* app region (0x2000 .. 0x7F00) */
+  FLASH (rx) : ORIGIN = 0x00002000, LENGTH = 0x5E00    /* app region (0x2000 .. 0x7E00) */
   EXT (rx)   : ORIGIN = 0x08008000, LENGTH = 192K      /* extended flash (unused here)  */
   RAM (xrw)  : ORIGIN = 0x20000000, LENGTH = 10224     /* 10 KB - 16 B (handoff cell)   */
 }
@@ -24,6 +28,16 @@ SECTIONS
    . = ALIGN(4);
    _einit = .;
   } >FLASH AT>FLASH
+  ASSERT( (ADDR(.init) & 0x3FF) == 0, "vector table must start on a 1 KB boundary" )
+  /* noknok app header (DEV-102): {"NKA1", "V203", 4, version, flags} at app base + 0x200.
+   * The explicit AT() keeps the load address equal to the address. */
+  .app_hdr ORIGIN(FLASH) + 0x200 : AT(ORIGIN(FLASH) + 0x200)
+  {
+   KEEP(*(.app_hdr))
+  } >FLASH
+  ASSERT( SIZEOF(.init) <= 0x200, "vector table has grown into the app header slot" )
+  ASSERT( ADDR(.app_hdr) == ORIGIN(FLASH) + 0x200 && LOADADDR(.app_hdr) == ADDR(.app_hdr) && SIZEOF(.app_hdr) == 20,
+          "app header must be 20 bytes at app base + 0x200" )
   .text :
   {
    . = ALIGN(4);
