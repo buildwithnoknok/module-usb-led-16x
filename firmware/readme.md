@@ -21,10 +21,9 @@ white phosphor, one half of the lens). Wire order to the LED is G R B W.
 
 ## Flashing a blank board (SWD, one pass)
 The rev 2.0 board has the 4-pad noknok flash footprint (GND / SWDIO / 3V3 / SWCLK — SWCLK is
-**required** on the CH32V203). Build one combined image (USB bootloader + app + validity
-metadata) with `module-USB-bootloader/tools/combine_image.ps1 -AppBin bin/noknok_leds.bin`,
-then write it at `0x08000000` with a WCH-LinkE — see `../tools/bench/flash_leds16.sh`
-(writes, reads back, compares, reboots).
+**required** on the CH32V203). Write the full image `bin/usb_leds_16x_full.bin` (flash layout 4:
+stage-0, stage-1, app and valid-app marker, see `../README.md`) at `0x08000000` with a WCH-LinkE:
+`../tools/bench/flash_leds16.sh <image>` writes, reads back, compares and reboots.
 > **Do not use `minichlink -t`** (target power off) on this chip — minichlink segfaults on the
 > write. Power the board from its own USB-C and leave the LinkE's 3V3 pad unpowered/unused.
 

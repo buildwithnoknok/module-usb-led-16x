@@ -30,7 +30,7 @@ Pico drives it as a **USB host**; it can also be driven directly from a PC.
   provisional until measured inside the real housing.
 - **Still to do:** Pico driver (`noknok_usb.py`) for 16 LEDs + white + `GET_STATUS`, and the
   read-only temperature field in the app (Sue); heat test in the real housing; animations aware
-  of the 12 + 4 LED layout; port to the two-stage bootloader; rev 2.1 capacitor fix.
+  of the 12 + 4 LED layout; rev 2.1 capacitor fix.
 
 ## How it's controlled
 
@@ -69,23 +69,42 @@ auto-detect the module and expose the same commands.
 
 ## Flashing a blank or bricked module (full image)
 
-`firmware/bin/usb_leds_16x_full.bin` is the **full image**: the noknok USB bootloader, this firmware and its valid-app marker,
-over the first 32 KB of flash. Use it for a first flash or a recovery, either with a WCH-LinkE on SWD:
+`firmware/bin/usb_leds_16x_full.bin` is the **full image**: it covers the whole 32 KB flash and holds, in flash layout 4,
+
+| Address | Part |
+|---|---|
+| `0x08000000` | stage-0, the small bootloader part that never changes |
+| `0x08000400` | stage-1, the USB bootloader (updates itself over USB) |
+| `0x08002000` | this firmware |
+| `0x08007E00` | update marker, blank |
+| `0x08007F00` | valid-app marker |
+
+Write it at `0x08000000` for a first flash or a recovery:
 
 ```
-minichlink -w firmware/bin/usb_leds_16x_full.bin flash -b
+minichlink -w firmware/bin/usb_leds_16x_full.bin 0x08000000 -b
 ```
 
-or with the BOOT0 jumper + WCHISPTool, written at `0x08000000`. After that, updates go over USB with the app image
-`firmware/bin/noknok_leds.bin`, which is what `firmware/index.json` points at.
+with a WCH-LinkE on the 4 flash pads (GND / SWDIO / 3V3 / SWCLK). Power the module from its own USB-C, leave the programmer's
+3V3 unconnected and do not use `minichlink -t` (it crashes while writing this chip). `tools/bench/flash_leds16.sh <image>` does
+the same and compares what was written. Without a programmer: BOOT0 jumper + WCHISPTool, also at `0x08000000`.
+
+
+After that, updates go over USB with the app image `firmware/bin/noknok_leds.bin`, which is what `firmware/index.json`
+points at.
 
 > **Never flash the app image (`noknok_leds.bin`) at `0x08000000`.** It is linked at `0x2000`; written at the flash
 > start it wipes the bootloader and the module no longer starts. Flash the full image to recover.
 
-`firmware/full.json` records which app and bootloader the full image was built from (size and CRC32 of each).
-Rebuild it after every firmware release with `python tools/mk_full_image.py` (needs a clone of
+**Modules on the old USB bootloader 1.x** (full images before 27 Dec 2026) keep working and still get firmware updates over
+USB. They cannot update their bootloader and have no protection against a firmware that hangs at start: bootloader 1.x cannot
+write its own area, so layout 4 does not reach them over USB. Flash the full image **once** as above. A module on layout 4
+answers `0xB1` in its bootloader (PID `0x4E42`) with `01 02 <minor> <patch> 04`; a 1.x bootloader does not answer.
+
+`firmware/full.json` records the layout and which app and bootloader parts the full image was built from (version, size and
+CRC32). Rebuild it after every firmware or bootloader release with `python tools/mk_full_image.py` (needs a clone of
 [module-USB-bootloader](https://github.com/buildwithnoknok/module-USB-bootloader) next to this repo);
-`python tools/mk_full_image.py --check` fails if it no longer matches `firmware/index.json`.
+`python tools/mk_full_image.py --check` fails if it no longer matches `firmware/index.json` or is not layout 4.
 
 ## Repository Structure
 - `/hardware` — KiCad files, schematics, 3D models

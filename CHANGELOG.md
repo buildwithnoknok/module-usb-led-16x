@@ -4,6 +4,14 @@ Newest first. One entry per version bump, written in the same commit as the bump
 `## <version> - <date>` then `- DEV-xx - what changed and why. Breaking: yes/no.`
 Convention: Confluence "Development Conventions" (SD space, page 120160257).
 
+## Full image - 2026-12-27
+
+- DEV-380 - `firmware/bin/usb_leds_16x_full.bin` rebuilt in flash layout 4: stage-0 + stage-1 2.1.0 + app 2.3.0 (32768 B, crc32 `2a894b78`).
+  A module flashed with it can update its bootloader over USB and is protected against a firmware that hangs at start. The same bytes were flashed and verified on a LEDs 16x on 15 Dec 2026 (DEV-102).
+  `tools/mk_full_image.py` knows layout 4, takes a bootloader version only from the bootloader's index (never from source) and
+  `--check` now also fails on an image of another layout. README: how a module on bootloader 1.x gets layout 4 (once, not over
+  USB). The app and `firmware/index.json` are unchanged. Breaking: no.
+
 ## Full image - 2026-12-15
 
 - DEV-102 - `firmware/bin/usb_leds_16x_full.bin` rebuilt with app 2.3.0 (still on USB bootloader 1.1.0, old layout; `firmware/full.json`). Layout-4 full images (stage-0 + stage-1 2.1.0) follow in DEV-380. Note: `mk_full_image.py` labels the V203 bootloader with the version in the bootloader SOURCE (2.1.0 since DEV-102) although it takes the 1.1.0 binary; corrected by hand in `full.json`, the tool fix is part of DEV-380. Breaking: no.

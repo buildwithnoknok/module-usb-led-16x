@@ -6,7 +6,7 @@
   "file": "firmware/bin/usb_leds_16x_full.bin",
   "flash_at": "0x08000000",
   "size": 32768,
-  "crc32": "fbda7659",
+  "crc32": "2a894b78",
   "app": {
     "source": "firmware/bin/noknok_leds.bin",
     "version": "2.3.0",
@@ -16,14 +16,23 @@
   },
   "bootloader": [
     {
-      "part": "usb_bootloader",
-      "source": "module-USB-bootloader/firmware/bin/noknok_usb_bootloader.bin",
-      "commit": "7908e59",
+      "part": "stage0",
+      "source": "module-USB-bootloader/firmware/bin/noknok_usb_stage0.bin",
+      "commit": "f5c0c51",
       "offset": "0x0000",
-      "size": 5148,
-      "crc32": "9292e74f",
-      "version": "1.1.0"
+      "size": 712,
+      "crc32": "539c3cf9"
+    },
+    {
+      "part": "stage1",
+      "source": "module-USB-bootloader/firmware/bin/noknok_usb_stage1.bin",
+      "commit": "e26416b",
+      "offset": "0x0400",
+      "size": 5892,
+      "crc32": "473f5642",
+      "version": "2.1.0"
     }
   ],
-  "metadata_offset": "0x7F00"
+  "metadata_offset": "0x7F00",
+  "layout": 4
 }
